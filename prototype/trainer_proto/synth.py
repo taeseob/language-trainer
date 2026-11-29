@@ -421,7 +421,7 @@ def _truth_entry(sylls: list[Syl], t: Truth, spk: Speaker, **meta) -> dict:
 
 def export_testdata(out_dir=DEFAULT_TESTDATA_DIR, sr: int = 16000) -> list[Path]:
     """시험에 쓰는 합성 음성을 WAV로 쓰고, 참값(truth.json)과 평가 목록(manifest.json)을 남긴다."""
-    from .audio import write_audio
+    from .fileio import write_audio
 
     out = Path(out_dir)
     files = {}

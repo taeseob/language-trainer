@@ -1,10 +1,12 @@
-"""오디오 불러오기, 리샘플링, 품질 검사 (설계 6장)."""
+"""리샘플링, 음량 맞추기, 품질 검사 (설계 6장).
+
+파일을 읽고 쓰는 일은 엔진이 아니라 앱(OS 디코더) 쪽 일이라 fileio.py에 따로 둔다(설계 4장, 5.1).
+"""
 
 from dataclasses import dataclass, field
 from math import gcd
 
 import numpy as np
-import soundfile as sf
 from scipy.signal import resample_poly
 
 from .config import Config
@@ -19,29 +21,12 @@ def resample(x: np.ndarray, sr_in: int, sr_out: int) -> np.ndarray:
     return resample_poly(x, sr_out // g, sr_in // g).astype(np.float32)
 
 
-def load_audio(path, cfg: Config, start: float | None = None, end: float | None = None) -> np.ndarray:
-    """파일을 모노, cfg.sr로 불러온다. start/end(초)를 주면 그 구간만 자른다."""
-    data, file_sr = sf.read(str(path), dtype="float32", always_2d=True)
-    x = data.mean(axis=1)
-    if start is not None or end is not None:
-        a = 0 if start is None else int(round(start * file_sr))
-        b = len(x) if end is None else int(round(end * file_sr))
-        x = x[max(a, 0) : min(b, len(x))]
-    return resample(x, file_sr, cfg.sr)
-
-
 def normalize(x: np.ndarray, cfg: Config) -> np.ndarray:
     """말소리 구간 음량(상위 5% 프레임)이 -20 dBFS가 되도록 맞춘다."""
     db = intensity_db(x, cfg.intensity_win, cfg.hop, frame_count(len(x), cfg.hop))
     level = np.percentile(db, 95)
     gain = 10 ** ((-20.0 - level) / 20)
     return (x * gain).astype(np.float32)
-
-
-def write_audio(path, x: np.ndarray, sr: int) -> None:
-    peak = np.max(np.abs(x)) if len(x) else 0.0
-    y = x / peak * 0.9 if peak > 0.95 else x
-    sf.write(str(path), y, sr, subtype="PCM_16")
 
 
 @dataclass

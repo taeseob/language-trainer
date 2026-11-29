@@ -46,7 +46,8 @@ def _err(msg: str) -> None:
 
 
 def _load(path, cfg, start=None, end=None) -> np.ndarray:
-    from .audio import load_audio
+    """오디오를 불러온다. libsndfile이 못 읽는 형식(m4a 등)은 ffmpeg로 바꿔 읽고 알림을 낸다."""
+    from .fileio import AudioReadError, load_audio
 
     p = Path(path)
     if not p.exists():
@@ -54,10 +55,9 @@ def _load(path, cfg, start=None, end=None) -> np.ndarray:
     if start is not None and end is not None and end <= start:
         raise CliError(f"--ref-end({end})가 --ref-start({start})보다 커야 해요")
     try:
-        x = load_audio(p, cfg, start, end)
-    except Exception as e:  # libsndfile이 읽지 못하는 형식 등
-        raise CliError(f"오디오를 읽을 수 없어요: {p}\n  ({e})\n"
-                       "  m4a 같은 형식은 wav로 바꿔 주세요: ffmpeg -i 입력.m4a 출력.wav") from None
+        x = load_audio(p, cfg, start, end, notify=_err)
+    except AudioReadError as e:
+        raise CliError(f"오디오를 읽을 수 없어요: {e}") from None
     if len(x) < cfg.sr * 0.3:
         raise CliError(f"오디오가 너무 짧아요(0.3초 미만): {p}")
     return x
@@ -226,7 +226,7 @@ def cmd_evaluate(a, cfg) -> int:
             print(f"  {'통과' if r.passed else '실패'}  {r.name} ({r.scenario}) {r.detail}", flush=True)
 
     out = None if a.no_save else Path(a.out)
-    results = evaluate_manifest(a.manifest, cfg, out, plot=not a.no_plot, on_result=progress)
+    results = evaluate_manifest(a.manifest, cfg, out, plot=not a.no_plot, on_result=progress, notify=_err)
     passed = sum(r.passed for r in results)
     if a.json:
         print(json.dumps({"passed": passed, "total": len(results),
@@ -240,9 +240,9 @@ def cmd_evaluate(a, cfg) -> int:
 
 def cmd_synth(a, cfg) -> int:
     from .analysis import analyze_reference
-    from .audio import write_audio
     from .compare import CompareOptions, compare
     from .evaluation import check
+    from .fileio import write_audio
     from .report import save_outputs
     from .synth import render_learner, render_native, scenarios
 
@@ -397,7 +397,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("analyze", parents=[settings, segment], help="원어민 구간의 음절과 쉼을 보여 준다",
                        description="원어민 구간을 분석해 음절 번호, 쉼, 고칠 수 있는 경계를 보여 준다.")
-    s.add_argument("native", help="원어민 음성 파일 (wav, flac, ogg, mp3)")
+    s.add_argument("native", help="원어민 음성 파일 (wav, mp3 등. ffmpeg가 있으면 m4a 등도 자동 변환)")
     s.add_argument("--out", default="out", metavar="폴더", help="그림을 쓸 폴더 (기본: out)")
     s.add_argument("--no-plot", action="store_true", help="그림을 만들지 않는다")
     s.add_argument("--json", action="store_true", help="결과를 JSON으로 출력한다")
@@ -406,8 +406,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("compare", parents=[settings, segment], help="내 녹음을 원어민 구간과 비교한다",
                        description="내 녹음을 원어민 구간과 비교해 글, JSON, 그림으로 결과를 낸다. "
                                    "녹음 파일을 여러 개 주면 하나씩 비교하고 요약표를 보여 준다.")
-    s.add_argument("native", help="원어민 음성 파일")
-    s.add_argument("learner", nargs="+", help="내 녹음 파일 (여러 개 가능)")
+    s.add_argument("native", help="원어민 음성 파일 (wav, mp3 등. ffmpeg가 있으면 m4a 등도 자동 변환)")
+    s.add_argument("learner", nargs="+", help="내 녹음 파일 (여러 개 가능, 형식은 원어민 파일과 같음)")
     s.add_argument("--tonal", action="store_true", help="성조 비교를 켠다 (성조 언어일 때)")
     s.add_argument("--out", default="out", metavar="폴더", help="결과를 쓸 폴더 (기본: out)")
     s.add_argument("--no-plot", action="store_true", help="그림을 만들지 않는다")
@@ -449,6 +449,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None) -> int:
     from .evaluation import ManifestError
+    from .fileio import AudioReadError
 
     args = build_parser().parse_args(argv)
     try:
@@ -456,6 +457,9 @@ def main(argv=None) -> int:
         return args.fn(args, cfg)
     except (CliError, ConfigError, ManifestError) as e:
         _err(f"오류: {e}")
+        return EXIT_USAGE
+    except AudioReadError as e:  # evaluate 도중 읽지 못한 파일
+        _err(f"오류: 오디오를 읽을 수 없어요: {e}")
         return EXIT_USAGE
     except KeyboardInterrupt:
         _err("중단했어요.")

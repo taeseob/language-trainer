@@ -24,7 +24,7 @@
 
 - Python 3.10 이상
 - 그림의 한글을 보려면 한글 글꼴. Linux는 `sudo apt install fonts-nanum`, macOS와 Windows는 기본 글꼴로 대개 충분하다.
-- 선택: [ffmpeg](https://ffmpeg.org/). m4a, aac, 영상 파일을 wav로 바꿀 때 쓴다.
+- 선택: [ffmpeg](https://ffmpeg.org/). 있으면 m4a, aac, webm, 영상 파일도 자동으로 변환해 읽는다(3.2).
 - 선택: Praat 대조(`praat-check`)를 하려면 `praat-parselmouth`
 
 ### 2.2 설치
@@ -46,7 +46,7 @@ pip install -e "prototype[dev]"        # Praat 대조까지: pip install -e "pro
 ```bash
 trainer-proto --version            # trainer-proto 0.1.0
 trainer-proto synth --no-plot      # 마지막 줄: 통과 30 / 30 (약 7초)
-python -m pytest prototype         # 63 passed (약 20초)
+python -m pytest prototype         # 73 passed (약 25초. ffmpeg가 없으면 4개는 건너뜀)
 ```
 
 ## 3. 명령 요약
@@ -79,7 +79,15 @@ python -m pytest prototype         # 63 passed (약 20초)
 
 ### 3.2 입력 오디오
 
-- **읽을 수 있는 형식:** wav, flac, ogg, mp3. m4a, aac, 영상은 `ffmpeg -i 입력.m4a -ac 1 출력.wav`로 바꿔서 쓴다.
+| 형식 | 읽는 방법 |
+|---|---|
+| wav, flac, ogg, opus, mp3, aiff, caf 등 | 바로 읽는다 (libsndfile) |
+| m4a, aac, webm, mp4, mov 등 | ffmpeg가 있으면 자동으로 변환해 읽는다. 아이폰 음성 메모 같은 휴대폰 녹음도 그대로 쓸 수 있다 |
+
+- **자동 변환:** 바로 읽지 못하는 파일은 ffmpeg로 임시 wav(32비트 실수, 원래 표본 주파수)로 바꿔 읽는다. 표준 오류로 `알림: ffmpeg로 변환해서 읽었어요: 파일 이름`을 내고, 같은 파일은 한 번만 변환한다.
+- **ffmpeg 찾기:** PATH에서 찾는다. PATH에 없으면 환경 변수 `TRAINER_PROTO_FFMPEG`에 실행 파일 경로를 준다.
+- **로컬 파일만:** ffmpeg에는 로컬 파일만 열도록 제한을 건다(`-protocol_whitelist file`). URL은 읽지 않는다(설계 2장 C1).
+- **압축 음원:** 시험용 합성 음성 32개를 모두 64 kbps AAC m4a로 바꿔도 시험 행렬 30개가 모두 통과했다. 그래도 0단계 녹음은 가능하면 원본 품질로 받는 게 좋다.
 - **내부 변환:** 스테레오는 평균해 모노로 만들고, 16 kHz로 바꿔 분석한다.
 - **원어민 구간 길이:** 문장 하나 정도로 고른다(설계상 최대 15초). 긴 파일은 `--ref-start`, `--ref-end`(초)로 자른다.
 
@@ -151,6 +159,7 @@ trainer-proto compare native.mp3 take1.wav take2.wav --ref-start 12.3 --ref-end 
   - 휴대폰 내장 마이크로, 조용한 곳에서 녹음한다.
   - 녹음 앱에 자동 음량 조절이나 잡음 제거가 있으면 끈다.
   - 블루투스 마이크는 쓰지 않는다.
+  - 녹음 앱이 m4a로 저장해도 그대로 쓸 수 있다(ffmpeg 필요, 3.2).
 - **녹음할 것:** 원어민 구간마다 아래 시나리오대로 녹음한다. 일부러 틀리게 말하는 녹음은 어디를 바꿨는지 적어 둔다.
 
 | scenario | 녹음하는 법 | target_syllable |
@@ -315,7 +324,10 @@ trainer-proto praat-check rec.wav
 | 증상 | 원인 | 해결 |
 |---|---|---|
 | `trainer-proto: command not found` | 가상 환경이 꺼져 있거나 설치하지 않았다 | `source .venv/bin/activate`, `pip install -e "prototype[dev]"` |
-| `오류: 오디오를 읽을 수 없어요` | libsndfile이 읽지 못하는 형식(m4a 등) | `ffmpeg -i 입력.m4a -ac 1 출력.wav` |
+| `오류: 오디오를 읽을 수 없어요: 이 형식은 바로 읽을 수 없어요` | m4a 같은 형식인데 ffmpeg가 없다 | ffmpeg를 설치하거나(macOS `brew install ffmpeg`, Ubuntu `sudo apt install ffmpeg`) `TRAINER_PROTO_FFMPEG`에 경로를 준다. 직접 바꿔도 된다: `ffmpeg -i 입력.m4a -ac 1 출력.wav` |
+| `…TRAINER_PROTO_FFMPEG에 지정한 ffmpeg가 없어요` | 환경 변수의 경로가 틀렸다 | 경로를 고치거나 환경 변수를 지운다 |
+| `…ffmpeg로도 읽지 못했어요` | 파일이 깨졌거나 오디오가 아니다 | 원본 파일을 확인한다 |
+| `…소리가 들어 있지 않은 파일이에요` | 오디오 트랙이 없는 영상 등 | 소리가 있는 파일을 쓴다 |
 | 그림의 한글이 네모로 나온다, "한글 글꼴을 찾지 못해" 알림 | 한글 글꼴이 없다 | 글꼴을 설치하고 matplotlib 글꼴 캐시(`~/.cache/matplotlib`)를 지운다 |
 | `비교하지 않았어요: 조금 더 크게 / 소리가 찢어졌어요 / 잡음이 커요 / 구간 전체를` | 품질 검사(설계 6.3) | 다시 녹음한다. 기준은 `min_speech_dbfs`, `max_clip_ratio`, `min_snr_db`, `length_ratio_range` |
 | `비교하지 않았어요: 원어민 구간과 같은 문장을…` | 정렬 비용 비가 `max_cost_ratio`(0.65)를 넘었다 | 같은 문장인지, 구간 경계 알림이 있었는지, 원어민 음원에 배경음악이 있는지 본다. JSON의 `alignment.cost_ratio`를 확인하고, 조사할 때만 `--set max_cost_ratio=0.8` |

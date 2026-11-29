@@ -1,6 +1,8 @@
 """명령줄 도구 `trainer-proto` (cli.main)와 파라미터 바꾸기."""
 
 import json
+import shutil
+import subprocess
 
 import pytest
 
@@ -103,6 +105,17 @@ def test_compare_input_errors(capsys, tmp_path):
     fake.write_text("not audio")
     code, _, err = run(capsys, "analyze", fake)
     assert code == EXIT_USAGE and "ffmpeg" in err
+
+
+@needs_testdata
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg 없음")
+def test_analyze_m4a_via_ffmpeg(capsys, tmp_path):
+    m4a = tmp_path / "native.m4a"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(TD / "stress/native.wav"),
+                    "-c:a", "aac", "-y", str(m4a)], check=True)
+    code, out, err = run(capsys, "analyze", m4a, "--no-plot", "--json")
+    assert code == EXIT_OK and len(json.loads(out)["syllables"]) == 8
+    assert "ffmpeg로 변환해서 읽었어요: native.m4a" in err
 
 
 @needs_testdata

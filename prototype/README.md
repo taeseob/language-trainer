@@ -33,14 +33,15 @@ python -m pytest prototype             # 자동 시험
 - **공통 옵션:** 모든 분석 명령은 `--set 이름=값`과 `--config 파일.json`으로 파라미터를 바꿀 수 있다. 0단계에서 실제 녹음으로 기준값을 조정할 때 쓴다.
 - **종료 코드:** 0 성공, 1 시험 실패, 2 입력 오류, 3 비교하지 않음.
 - **설치하지 않고 쓸 때:** `prototype` 폴더에서 `pip install -r requirements.txt` 후 `python -m trainer_proto <명령>`으로 실행한다.
-- **필요한 것:** 그림의 한글을 보려면 한글 글꼴(나눔고딕 등)이 필요하다. m4a는 `ffmpeg -i 입력.m4a 출력.wav`로 바꿔서 쓴다.
+- **필요한 것:** 그림의 한글을 보려면 한글 글꼴(나눔고딕 등)이 필요하다.
+- **입력 형식:** wav, flac, ogg, opus, mp3 등은 바로 읽는다. [ffmpeg](https://ffmpeg.org/)가 있으면 m4a, aac, webm, 영상 파일도 자동으로 변환해 읽는다([런북 3.2](../docs/runbook.md#32-입력-오디오)).
 - **실제 녹음 평가:** manifest 형식, 시나리오별 녹음 방법, 결과 읽는 법은 [런북 4.3](../docs/runbook.md#43-실제-녹음으로-0단계-검증하기)에 있다.
 
 ## 구성
 
 | 모듈 | 설계 문서 |
 |---|---|
-| `audio.py` | 6장 불러오기, 리샘플링, 품질 검사 |
+| `audio.py` | 6장 리샘플링, 음량 맞추기, 품질 검사 |
 | `pitch.py` | 7.1 피치 (YIN 후보, pYIN 확률, Viterbi, 2단계 범위) |
 | `features.py` | 7.2 음량, 7.3 MFCC, 8장 VTLN 주파수 변환 |
 | `segments.py` | 7.2 쉼과 짧은 끊김, 7.4 음절 단위, 7.5 추세선 |
@@ -51,6 +52,7 @@ python -m pytest prototype             # 자동 시험
 | `evaluation.py` | 13.1 시험 행렬 판정 (합성 시험과 실제 녹음 평가가 같이 쓴다) |
 | `synth.py` | 시험용 합성 음성 (개발 전용) |
 | `cli.py`, `overrides.py` | 명령줄 도구 `trainer-proto`, 파라미터 바꾸기 (개발 전용) |
+| `fileio.py` | 오디오 파일 읽기와 쓰기, m4a 등의 ffmpeg 자동 변환 (개발 전용. 앱에서는 OS 디코더가 맡는다) |
 | `plot.py`, `report.py` | 결과 그림(10장 확인용), JSON |
 
 ## 합성 음성 시험 결과

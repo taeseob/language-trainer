@@ -153,13 +153,15 @@ def load_manifest(path) -> tuple[Path, list[dict]]:
     return base, cases
 
 
-def evaluate_manifest(path, cfg: Config, out_dir=None, plot: bool = True, on_result=None) -> list[CaseResult]:
+def evaluate_manifest(path, cfg: Config, out_dir=None, plot: bool = True, on_result=None,
+                      notify=None) -> list[CaseResult]:
     """실제 녹음 평가. manifest 형식은 docs/runbook.md 참고.
 
     on_result(CaseResult)를 주면 항목이 끝날 때마다 부른다 (진행 상황 출력용).
+    notify(문구)는 m4a 같은 파일을 ffmpeg로 바꿔 읽었을 때 부른다.
     """
     from .analysis import analyze_reference, set_syllable_bounds
-    from .audio import load_audio
+    from .fileio import load_audio
 
     base, cases = load_manifest(path)
     refs = {}
@@ -168,11 +170,11 @@ def evaluate_manifest(path, cfg: Config, out_dir=None, plot: bool = True, on_res
         bounds = case.get("syllable_bounds")
         key = (case["native"], case.get("ref_start"), case.get("ref_end"), tuple(bounds or ()))
         if key not in refs:
-            x = load_audio(base / case["native"], cfg, case.get("ref_start"), case.get("ref_end"))
+            x = load_audio(base / case["native"], cfg, case.get("ref_start"), case.get("ref_end"), notify)
             refs[key] = analyze_reference(x, cfg)
             if bounds:
                 set_syllable_bounds(refs[key], bounds)
-        y = load_audio(base / case["learner"], cfg)
+        y = load_audio(base / case["learner"], cfg, notify=notify)
         res = compare(refs[key], y, CompareOptions(tonal=bool(case.get("tonal", False))), cfg)
         tgt = case.get("target_syllable")
         tgt = None if tgt is None else int(tgt) - 1

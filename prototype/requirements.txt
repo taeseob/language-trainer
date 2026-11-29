@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+matplotlib>=3.8
+pytest>=8
+# 선택: 피치를 Praat와 대조할 때만 (python -m trainer_proto praat-check)
+# praat-parselmouth>=0.4

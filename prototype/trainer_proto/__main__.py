@@ -4,6 +4,7 @@
   python -m trainer_proto compare  원어민.wav 사용자.wav [--tonal] [--ref-start 초 --ref-end 초] [--out 폴더]
   python -m trainer_proto evaluate manifest.json [--out 폴더]
   python -m trainer_proto synth    [--out 폴더]
+  python -m trainer_proto make-testdata [--out 폴더]
   python -m trainer_proto praat-check 녹음.wav
 """
 
@@ -124,6 +125,14 @@ def cmd_synth(a):
     sys.exit(0 if _print_table(rows) else 1)
 
 
+def cmd_make_testdata(a):
+    from .synth import DEFAULT_TESTDATA_DIR, export_testdata
+
+    out = Path(a.out) if a.out else DEFAULT_TESTDATA_DIR
+    files = export_testdata(out, DEFAULT.sr)
+    print(f"합성 음성 {len(files)}개와 truth.json, manifest.json을 썼어요: {out}")
+
+
 def cmd_praat_check(a):
     """Praat(Parselmouth) 피치와 대조한다. 개발용이며 앱에는 들어가지 않는다 (설계 13.1)."""
     try:
@@ -183,6 +192,10 @@ def main(argv=None):
     s = sub.add_parser("synth", help="합성 음성으로 시험 행렬을 돌린다")
     s.add_argument("--out", default="out/synth")
     s.set_defaults(fn=cmd_synth)
+
+    s = sub.add_parser("make-testdata", help="시험용 합성 음성을 testdata/synthetic에 다시 만든다")
+    s.add_argument("--out", help="기본값: 저장소의 testdata/synthetic")
+    s.set_defaults(fn=cmd_make_testdata)
 
     s = sub.add_parser("praat-check", help="피치 추출 결과를 Praat와 대조한다")
     s.add_argument("audio")

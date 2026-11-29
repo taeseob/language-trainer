@@ -9,8 +9,11 @@
 """
 
 import copy
+import json
+import re
 import zlib
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, lfilter, sosfilt
@@ -386,3 +389,74 @@ def render_native(sentence: str, sr: int = 16000):
 
 def render_learner(sc: Scenario, sr: int = 16000):
     return render(make_learner(sc), sc.speaker, sr)
+
+
+# ---------------------------------------------------------------- 시험 자료 내보내기
+
+DEFAULT_TESTDATA_DIR = Path(__file__).resolve().parents[2] / "testdata" / "synthetic"
+
+
+def _label(sy: Syl) -> str:
+    """사람이 읽기 위한 음절 표기 (S = sh, ɯ = 삽입 모음)."""
+    parts = []
+    for i, c in enumerate(sy.onset):
+        parts.append("sh" if c == "S" else c)
+        if i in sy.extra_vowels:
+            parts.append("ɯ")
+    return "".join(parts) + sy.vowel
+
+
+def _truth_entry(sylls: list[Syl], t: Truth, spk: Speaker, **meta) -> dict:
+    def r(pairs):
+        return [[round(a, 4), round(b, 4)] for a, b in pairs]
+
+    d = dict(meta)
+    d["syllable_labels"] = [_label(sy) for sy in sylls]
+    d["speaker"] = {"f0_hz": spk.f0, "formant_scale": spk.formant_scale, "tempo": spk.tempo,
+                    "gain_db": spk.gain_db, "tilt": spk.tilt, "noise_db": spk.noise_db, "seed": spk.seed}
+    d.update(duration_s=round(t.duration, 4), syllables=r(t.syllables), vowels=r(t.vowels),
+             pauses=r(t.pauses), gaps=r(t.gaps))
+    return d
+
+
+def export_testdata(out_dir=DEFAULT_TESTDATA_DIR, sr: int = 16000) -> list[Path]:
+    """시험에 쓰는 합성 음성을 WAV로 쓰고, 참값(truth.json)과 평가 목록(manifest.json)을 남긴다."""
+    from .audio import write_audio
+
+    out = Path(out_dir)
+    files = {}
+    cases = []
+    written = []
+    for sentence in ("tonal", "stress"):
+        sylls = tonal_sentence() if sentence == "tonal" else stress_sentence()
+        x, t = render(sylls, NATIVE, sr)
+        rel = f"{sentence}/native.wav"
+        (out / sentence).mkdir(parents=True, exist_ok=True)
+        write_audio(out / rel, x, sr)
+        written.append(out / rel)
+        files[rel] = _truth_entry(sylls, t, NATIVE, sentence=sentence, role="native")
+    for sc in scenarios():
+        sylls = make_learner(sc)
+        y, t = render(sylls, sc.speaker, sr)
+        rel = f"{sc.sentence}/{sc.name}.wav"
+        write_audio(out / rel, y, sr)
+        written.append(out / rel)
+        target = None if sc.target is None else sc.target + 1
+        files[rel] = _truth_entry(sylls, t, sc.speaker, sentence=sc.sentence, role="learner",
+                                  scenario=sc.name, description=sc.description, target_syllable=target)
+        case = {"name": f"{sc.sentence}/{sc.name}", "native": f"{sc.sentence}/native.wav", "learner": rel,
+                "tonal": sc.sentence == "tonal", "scenario": sc.name}
+        if target is not None:
+            case["target_syllable"] = target
+        cases.append(case)
+    (out / "manifest.json").write_text(_dump({"cases": cases}), encoding="utf-8")
+    (out / "truth.json").write_text(_dump({"sample_rate": sr, "files": files}), encoding="utf-8")
+    return written
+
+
+def _dump(obj) -> str:
+    """사람이 읽기 쉬운 JSON: 숫자만 든 목록은 한 줄로 쓴다."""
+    s = json.dumps(obj, ensure_ascii=False, indent=2)
+    s = re.sub(r"\[\s+([-0-9.eE,\s]+?)\s+\]",
+               lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", s)
+    return s + "\n"

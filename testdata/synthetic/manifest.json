@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "name": "tonal/good",
+      "native": "tonal/native.wav",
+      "learner": "tonal/good.wav",
+      "tonal": true,
+      "scenario": "good"
+    },
+    {
+      "name": "tonal/good_other",
+      "native": "tonal/native.wav",
+      "learner": "tonal/good_other.wav",
+      "tonal": true,
+      "scenario": "good_other"
+    },
+    {
+      "name": "tonal/flat",
+      "native": "tonal/native.wav",
+      "learner": "tonal/flat.wav",
+      "tonal": true,
+      "scenario": "flat"
+    },
+    {
+      "name": "tonal/final_reversed",
+      "native": "tonal/native.wav",
+      "learner": "tonal/final_reversed.wav",
+      "tonal": true,
+      "scenario": "final_reversed"
+    },
+    {
+      "name": "tonal/missing_pause",
+      "native": "tonal/native.wav",
+      "learner": "tonal/missing_pause.wav",
+      "tonal": true,
+      "scenario": "missing_pause",
+      "target_syllable": 4
+    },
+    {
+      "name": "tonal/slow",
+      "native": "tonal/native.wav",
+      "learner": "tonal/slow.wav",
+      "tonal": true,
+      "scenario": "slow"
+    },
+    {
+      "name": "tonal/long_pauses",
+      "native": "tonal/native.wav",
+      "learner": "tonal/long_pauses.wav",
+      "tonal": true,
+      "scenario": "long_pauses"
+    },
+    {
+      "name": "tonal/different",
+      "native": "tonal/native.wav",
+      "learner": "tonal/different.wav",
+      "tonal": true,
+      "scenario": "different"
+    },
+    {
+      "name": "stress/good",
+      "native": "stress/native.wav",
+      "learner": "stress/good.wav",
+      "tonal": false,
+      "scenario": "good"
+    },
+    {
+      "name": "stress/good_other",
+      "native": "stress/native.wav",
+      "learner": "stress/good_other.wav",
+      "tonal": false,
+      "scenario": "good_other"
+    },
+    {
+      "name": "stress/flat",
+      "native": "stress/native.wav",
+      "learner": "stress/flat.wav",
+      "tonal": false,
+      "scenario": "flat"
+    },
+    {
+      "name": "stress/final_reversed",
+      "native": "stress/native.wav",
+      "learner": "stress/final_reversed.wav",
+      "tonal": false,
+      "scenario": "final_reversed"
+    },
+    {
+      "name": "stress/missing_pause",
+      "native": "stress/native.wav",
+      "learner": "stress/missing_pause.wav",
+      "tonal": false,
+      "scenario": "missing_pause",
+      "target_syllable": 5
+    },
+    {
+      "name": "stress/slow",
+      "native": "stress/native.wav",
+      "learner": "stress/slow.wav",
+      "tonal": false,
+      "scenario": "slow"
+    },
+    {
+      "name": "stress/long_pauses",
+      "native": "stress/native.wav",
+      "learner": "stress/long_pauses.wav",
+      "tonal": false,
+      "scenario": "long_pauses"
+    },
+    {
+      "name": "stress/different",
+      "native": "stress/native.wav",
+      "learner": "stress/different.wav",
+      "tonal": false,
+      "scenario": "different"
+    },
+    {
+      "name": "tonal/tone_error",
+      "native": "tonal/native.wav",
+      "learner": "tonal/tone_error.wav",
+      "tonal": true,
+      "scenario": "tone_error",
+      "target_syllable": 5
+    },
+    {
+      "name": "tonal/substitution",
+      "native": "tonal/native.wav",
+      "learner": "tonal/substitution.wav",
+      "tonal": true,
+      "scenario": "substitution",
+      "target_syllable": 6
+    },
+    {
+      "name": "tonal/deletion",
+      "native": "tonal/native.wav",
+      "learner": "tonal/deletion.wav",
+      "tonal": true,
+      "scenario": "deletion",
+      "target_syllable": 7
+    },
+    {
+      "name": "tonal/insertion",
+      "native": "tonal/native.wav",
+      "learner": "tonal/insertion.wav",
+      "tonal": true,
+      "scenario": "insertion",
+      "target_syllable": 3
+    },
+    {
+      "name": "tonal/extra_pause",
+      "native": "tonal/native.wav",
+      "learner": "tonal/extra_pause.wav",
+      "tonal": true,
+      "scenario": "extra_pause",
+      "target_syllable": 6
+    },
+    {
+      "name": "stress/substitution",
+      "native": "stress/native.wav",
+      "learner": "stress/substitution.wav",
+      "tonal": false,
+      "scenario": "substitution",
+      "target_syllable": 4
+    },
+    {
+      "name": "stress/deletion",
+      "native": "stress/native.wav",
+      "learner": "stress/deletion.wav",
+      "tonal": false,
+      "scenario": "deletion",
+      "target_syllable": 3
+    },
+    {
+      "name": "stress/insertion",
+      "native": "stress/native.wav",
+      "learner": "stress/insertion.wav",
+      "tonal": false,
+      "scenario": "insertion",
+      "target_syllable": 4
+    },
+    {
+      "name": "stress/uniform_rhythm",
+      "native": "stress/native.wav",
+      "learner": "stress/uniform_rhythm.wav",
+      "tonal": false,
+      "scenario": "uniform_rhythm"
+    },
+    {
+      "name": "stress/shortened_long",
+      "native": "stress/native.wav",
+      "learner": "stress/shortened_long.wav",
+      "tonal": false,
+      "scenario": "shortened_long",
+      "target_syllable": 7
+    },
+    {
+      "name": "stress/epenthesis",
+      "native": "stress/native.wav",
+      "learner": "stress/epenthesis.wav",
+      "tonal": false,
+      "scenario": "epenthesis",
+      "target_syllable": 6
+    },
+    {
+      "name": "stress/stress_shift",
+      "native": "stress/native.wav",
+      "learner": "stress/stress_shift.wav",
+      "tonal": false,
+      "scenario": "stress_shift",
+      "target_syllable": 3
+    },
+    {
+      "name": "stress/extra_pause",
+      "native": "stress/native.wav",
+      "learner": "stress/extra_pause.wav",
+      "tonal": false,
+      "scenario": "extra_pause",
+      "target_syllable": 7
+    },
+    {
+      "name": "stress/word_breaks",
+      "native": "stress/native.wav",
+      "learner": "stress/word_breaks.wav",
+      "tonal": false,
+      "scenario": "word_breaks"
+    }
+  ]
+}

@@ -3,9 +3,11 @@
 설계 문서: docs/design.md
 """
 
-from .analysis import Analysis, analyze_reference, set_syllable_bounds
-from .compare import CompareOptions, CompareResult, Flag, compare
-from .config import DEFAULT, Config
+__version__ = "0.1.0"
+
+from .analysis import Analysis, analyze_reference, set_syllable_bounds  # noqa: E402
+from .compare import CompareOptions, CompareResult, Flag, compare  # noqa: E402
+from .config import DEFAULT, Config  # noqa: E402
 
 __all__ = ["Analysis", "analyze_reference", "set_syllable_bounds", "CompareOptions",
-           "CompareResult", "Flag", "compare", "Config", "DEFAULT"]
+           "CompareResult", "Flag", "compare", "Config", "DEFAULT", "__version__"]

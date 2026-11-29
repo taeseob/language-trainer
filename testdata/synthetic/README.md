@@ -21,16 +21,17 @@ testdata/synthetic/
 
 ## 쓰는 법
 
+저장소 최상위에서 실행한다. `trainer-proto` 설치는 [런북 2장](../../docs/runbook.md#2-설치)에 있다.
+
 ```bash
-cd prototype
-python -m trainer_proto evaluate ../testdata/synthetic/manifest.json  # 30개 모두 통과해야 한다
-python -m trainer_proto synth                                         # 파일마다 결과 그림도 보고 싶을 때
+trainer-proto evaluate testdata/synthetic/manifest.json   # 30개 모두 통과해야 한다
+trainer-proto synth                                       # 파일마다 결과 그림도 보고 싶을 때 (out/synth/)
 ```
 
 - **자동 확인:** `prototype/tests/test_testdata.py`가 두 가지를 확인한다.
   - 저장된 파일이 합성기 코드로 다시 만든 것과 같은지 (16비트 표본 차이 2 이하)
   - 시험 행렬을 모두 통과하는지
-- **합성기를 고친 뒤:** 합성기(`prototype/trainer_proto/synth.py`)를 고치면 `python -m trainer_proto make-testdata`로 이 폴더를 다시 만들어 함께 커밋한다.
+- **합성기를 고친 뒤:** 합성기(`prototype/trainer_proto/synth.py`)를 고치면 `trainer-proto make-testdata`로 이 폴더를 다시 만들어 함께 커밋한다([런북 4.5](../../docs/runbook.md#45-합성기를-고친-뒤)).
 - **같은 결과:** 난수 씨앗이 고정되어 있어서 다시 만들어도 같은 소리가 나온다.
 
 ## 합성 방법

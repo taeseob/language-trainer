@@ -24,13 +24,17 @@ def summary_text(res: CompareResult) -> str:
     return "\n".join(lines)
 
 
-def save_outputs(res: CompareResult, out_dir: Path, name: str, title: str | None = None) -> dict:
-    from .plot import plot_result
-
+def save_outputs(res: CompareResult, out_dir: Path, name: str, title: str | None = None,
+                 plot: bool = True) -> dict:
     out_dir = Path(out_dir)
     js = out_dir / f"{name}.json"
-    png = out_dir / f"{name}.png"
     js.parent.mkdir(parents=True, exist_ok=True)  # 이름에 "tonal/good"처럼 폴더가 들어갈 수 있다
     js.write_text(json.dumps(res.to_json(), ensure_ascii=False, indent=2), encoding="utf-8")
-    plot_result(res, png, title or name)
-    return {"json": js, "png": png}
+    paths = {"json": js}
+    if plot:
+        from .plot import plot_result
+
+        png = out_dir / f"{name}.png"
+        plot_result(res, png, title or name)
+        paths["png"] = png
+    return paths

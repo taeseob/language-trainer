@@ -22,3 +22,9 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Python 시제품 (docs/runbook.md): 가상 환경, 편집 가능 설치 정보, 명령 출력 폴더
+.venv/
+__pycache__/
+*.egg-info/
+out/

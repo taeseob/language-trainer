@@ -13,6 +13,8 @@ class Config:
     sr: int = 16000
     hop: int = 160  # 프레임 간격 10 ms
 
+    max_segment_s: float = 15.0  # 원어민 구간 최대 길이 (넘으면 경고)
+
     # 6.3 품질 검사
     min_speech_dbfs: float = -40.0  # 말소리 구간 음량(상위 5%)이 이보다 작으면 "너무 작음"
     clip_level: float = 0.999

@@ -15,7 +15,7 @@ PKG = Path(__file__).resolve().parents[1] / "trainer_proto"
 NETWORK_MODULES = {"socket", "ssl", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
                    "smtplib", "websocket", "websockets", "grpc"}
 # 합성기와 명령줄 도구는 개발용이라 엔진 검사 대상에서 뺀다
-DEV_ONLY = {"synth.py", "__main__.py", "evaluation.py", "plot.py", "report.py"}
+DEV_ONLY = {"synth.py", "__main__.py", "cli.py", "overrides.py", "evaluation.py", "plot.py", "report.py"}
 
 
 def _imports(path: Path) -> set[str]:

@@ -403,7 +403,7 @@ struct CompareOptions {
 - PC에서 numpy와 scipy로 만든다. 피치 추출, MFCC, DTW, 음절 찾기는 라이브러리에 기대지 않고 직접 구현해 1단계 C++ 이식의 기준 구현으로 쓴다. 모바일에서 구현할 수 있는 알고리즘만 쓴다.
 - Praat(Parselmouth)는 피치 추출 결과를 대조하는 기준으로만 쓰고, 앱에는 넣지 않는다.
 - 두 음성 파일을 넣으면 겹친 피치 곡선, 음절 경계, 음절 길이, 두드러짐, 쉼, 차이 지도 그림과 지표 값을 출력한다.
-- 시제품과 사용법은 [`prototype/`](../prototype/README.md)에 있다.
+- 시제품은 [`prototype/`](../prototype/README.md)에 있고, 명령줄 도구 `trainer-proto`의 설치와 사용 절차는 [런북](runbook.md)에 있다.
 
 **합성 음성 시험:** 실제 녹음을 준비하기 전에, 간단한 음원-필터 합성기로 아래 표의 녹음을 만들어 자동 시험으로 돌린다. 시험에 쓴 합성 음성 32개와 설명은 [`testdata/synthetic/`](../testdata/synthetic/README.md)에 있다. 합성 음성은 실제 말소리보다 훨씬 단순하므로 실제 녹음 시험을 대신하지 않는다.
 

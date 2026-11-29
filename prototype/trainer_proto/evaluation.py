@@ -111,29 +111,78 @@ class CaseResult:
     detail: str
 
 
-def evaluate_manifest(path, cfg: Config, out_dir=None) -> list[CaseResult]:
-    """실제 녹음 평가. manifest 형식은 prototype/README.md 참고."""
-    from .analysis import analyze_reference
+class ManifestError(ValueError):
+    """manifest.json 형식 오류."""
+
+
+def load_manifest(path) -> tuple[Path, list[dict]]:
+    """manifest를 읽고 미리 검사한다. 평가를 시작하기 전에 형식 오류를 모두 알려 준다."""
+    path = Path(path)
+    if not path.exists():
+        raise ManifestError(f"manifest 파일을 찾을 수 없어요: {path}")
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ManifestError(f"manifest가 올바른 JSON이 아니에요: {path} ({e})") from None
+    cases = spec.get("cases") if isinstance(spec, dict) else None
+    if not isinstance(cases, list) or not cases:
+        raise ManifestError('manifest에는 {"cases": [...]} 목록이 있어야 해요')
+    base = path.parent
+    problems = []
+    for i, case in enumerate(cases, 1):
+        label = f"{i}번째 항목({case.get('name', '이름 없음')})" if isinstance(case, dict) else f"{i}번째 항목"
+        if not isinstance(case, dict):
+            problems.append(f"{label}: 객체여야 해요")
+            continue
+        for key in ("native", "learner", "scenario"):
+            if key not in case:
+                problems.append(f"{label}: '{key}'가 없어요")
+        sc = case.get("scenario")
+        if sc is not None and sc not in SCENARIOS:
+            problems.append(f"{label}: 알 수 없는 scenario '{sc}' (가능: {', '.join(SCENARIOS)})")
+        if sc in NEEDS_TARGET and case.get("target_syllable") is None:
+            problems.append(f"{label}: scenario '{sc}'에는 target_syllable(1부터)이 필요해요")
+        tgt = case.get("target_syllable")
+        if tgt is not None and (not isinstance(tgt, int) or tgt < 1):
+            problems.append(f"{label}: target_syllable은 1 이상의 정수여야 해요")
+        for key in ("native", "learner"):
+            if key in case and not (base / case[key]).exists():
+                problems.append(f"{label}: 파일이 없어요: {base / case[key]}")
+    if problems:
+        raise ManifestError("manifest에 문제가 있어요:\n  " + "\n  ".join(problems))
+    return base, cases
+
+
+def evaluate_manifest(path, cfg: Config, out_dir=None, plot: bool = True, on_result=None) -> list[CaseResult]:
+    """실제 녹음 평가. manifest 형식은 docs/runbook.md 참고.
+
+    on_result(CaseResult)를 주면 항목이 끝날 때마다 부른다 (진행 상황 출력용).
+    """
+    from .analysis import analyze_reference, set_syllable_bounds
     from .audio import load_audio
 
-    path = Path(path)
-    spec = json.loads(path.read_text(encoding="utf-8"))
-    base = path.parent
+    base, cases = load_manifest(path)
     refs = {}
     out = []
-    for case in spec["cases"]:
-        nat = case["native"]
-        key = (nat, case.get("ref_start"), case.get("ref_end"))
+    for case in cases:
+        bounds = case.get("syllable_bounds")
+        key = (case["native"], case.get("ref_start"), case.get("ref_end"), tuple(bounds or ()))
         if key not in refs:
-            x = load_audio(base / nat, cfg, case.get("ref_start"), case.get("ref_end"))
+            x = load_audio(base / case["native"], cfg, case.get("ref_start"), case.get("ref_end"))
             refs[key] = analyze_reference(x, cfg)
+            if bounds:
+                set_syllable_bounds(refs[key], bounds)
         y = load_audio(base / case["learner"], cfg)
         res = compare(refs[key], y, CompareOptions(tonal=bool(case.get("tonal", False))), cfg)
         tgt = case.get("target_syllable")
         tgt = None if tgt is None else int(tgt) - 1
         passed, detail = check(case["scenario"], res, tgt)
-        out.append(CaseResult(case.get("name", case["learner"]), case["scenario"], passed, detail))
+        name = case.get("name", Path(case["learner"]).stem)
+        r = CaseResult(name, case["scenario"], passed, detail)
+        out.append(r)
         if out_dir is not None:
             from .report import save_outputs
-            save_outputs(res, Path(out_dir), case.get("name", Path(case["learner"]).stem))
+            save_outputs(res, Path(out_dir), name, plot=plot)
+        if on_result:
+            on_result(r)
     return out

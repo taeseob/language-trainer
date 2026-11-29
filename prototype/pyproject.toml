@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trainer-proto"
+version = "0.1.0"
+description = "Language Trainer 0단계 시제품: 원어민 음성과 사용자 음성을 소리만으로 비교한다"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "soundfile>=0.12",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+praat = ["praat-parselmouth>=0.4"]
+
+[project.scripts]
+trainer-proto = "trainer_proto.cli:main"
+
+[tool.setuptools]
+packages = ["trainer_proto"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

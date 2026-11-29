@@ -9,61 +9,32 @@
   - C2: 비교 입력은 오디오와 "성조 언어" 설정뿐이다.
   - `tests/test_constraints.py`가 두 제약을 구조로 확인한다.
 
-## 설치
+## 설치와 사용
+
+저장소 최상위에서 설치하면 명령줄 도구 `trainer-proto`가 생긴다. 설치, 각 작업 절차, 기준값 조정, 문제 해결은 [런북](../docs/runbook.md)에 있다.
 
 ```bash
-cd prototype
-pip install -r requirements.txt
-python -m pytest            # 자동 시험 (합성 음성, 약 15초)
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e "prototype[dev]"        # Praat 대조까지: "prototype[dev,praat]"
+trainer-proto synth --no-plot          # 설치 확인: 통과 30 / 30
+python -m pytest prototype             # 자동 시험
 ```
-
-- 그림의 한글을 보려면 한글 글꼴(나눔고딕 등)이 필요하다.
-- mp3는 libsndfile 1.1 이상에서 읽힌다. m4a는 `ffmpeg -i 입력.m4a 출력.wav`로 바꿔서 쓴다.
-
-## 사용법
 
 | 명령 | 하는 일 |
 |---|---|
-| `python -m trainer_proto analyze 원어민.wav --ref-start 12.3 --ref-end 15.8` | 원어민 구간의 음절 번호와 쉼을 그림으로 보여 준다. 구간 경계가 말소리 중간이면 가까운 무음 지점을 제안한다 |
-| `python -m trainer_proto compare 원어민.wav 내녹음.wav [--tonal] [--ref-start .. --ref-end ..]` | 비교 결과를 글, JSON, 그림(`out/`)으로 낸다. 성조 언어면 `--tonal` |
-| `python -m trainer_proto evaluate manifest.json` | 실제 녹음으로 시험 행렬(설계 13.1)을 돌리고 통과/실패 표를 낸다 |
-| `python -m trainer_proto synth` | 합성 음성으로 시험 행렬을 돌리고 음성, JSON, 그림을 `out/synth/`에 남긴다 |
-| `python -m trainer_proto make-testdata` | 시험용 합성 음성을 `testdata/synthetic/`에 다시 만든다 (합성기를 고친 뒤) |
-| `python -m trainer_proto praat-check 녹음.wav` | 피치 추출 결과를 Praat와 대조한다 (`pip install praat-parselmouth` 필요, 개발용) |
+| `trainer-proto analyze 원어민.mp3 --ref-start 12.3 --ref-end 15.8` | 원어민 구간의 음절 번호, 쉼, 고칠 수 있는 경계를 보여 준다. 구간 경계가 말소리 중간이면 가까운 무음 지점을 제안한다 |
+| `trainer-proto compare 원어민.mp3 녹음1.wav [녹음2.wav ...] [--tonal]` | 비교 결과를 글, JSON, 그림(`out/`)으로 낸다. 녹음이 여러 개면 요약표도 낸다 |
+| `trainer-proto evaluate manifest.json` | 실제 녹음으로 시험 행렬(설계 13.1)을 돌리고 통과/실패를 낸다 |
+| `trainer-proto synth` | 합성 음성으로 시험 행렬을 돌린다 (파라미터를 바꾼 뒤 회귀 확인) |
+| `trainer-proto make-testdata` | 시험용 합성 음성을 `testdata/synthetic/`에 다시 만든다 (합성기를 고친 뒤) |
+| `trainer-proto config` | 모든 파라미터와 현재 값을 보여 준다 |
+| `trainer-proto praat-check 녹음.wav` | 피치 추출 결과를 Praat와 대조한다 (개발용) |
 
-### 실제 녹음 평가 (manifest.json)
-
-`analyze` 그림에 보이는 음절 번호(1부터)를 `target_syllable`에 적는다. 경로는 manifest 파일 기준이다.
-
-```json
-{
-  "cases": [
-    {"name": "좋은 녹음 A", "native": "native/zh_01.wav", "learner": "rec/zh_01_good_a.wav",
-     "tonal": true, "scenario": "good"},
-    {"name": "성조 틀림", "native": "native/zh_01.wav", "learner": "rec/zh_01_tone3.wav",
-     "tonal": true, "scenario": "tone_error", "target_syllable": 3},
-    {"name": "긴 파일의 일부 구간", "native": "native/en_long.mp3", "ref_start": 12.3, "ref_end": 15.8,
-     "learner": "rec/en_03_breaks.wav", "scenario": "word_breaks"}
-  ]
-}
-```
-
-| scenario | 녹음 | target_syllable |
-|---|---|---|
-| `good` / `good_other` | 잘 따라 한 녹음 / 다른 사람(가능하면 다른 성별)이 잘 따라 한 녹음 | |
-| `flat` | 억양을 평평하게 한 녹음 | |
-| `final_reversed` | 문장 끝 방향을 반대로 한 녹음 | |
-| `tone_error` | 성조 하나를 틀린 녹음 | 틀린 음절 |
-| `substitution` | 소리 하나를 바꾼 녹음 | 바꾼 음절 |
-| `deletion` / `insertion` | 소리(음절) 하나를 빼거나 더한 녹음 | 뺀 음절 / 더한 곳 앞 음절 |
-| `uniform_rhythm` | 모든 음절을 고른 길이로 말한 녹음 | |
-| `shortened_long` | 긴 음절을 짧게 말한 녹음 | 짧게 말한 음절 |
-| `epenthesis` | 자음 뒤에 모음을 넣어 말한 녹음 | 모음을 넣은 음절 |
-| `stress_shift` | 강조하는 음절을 바꾼 녹음 | 새로 강조한 음절 |
-| `missing_pause` / `extra_pause` | 원어민이 쉬는 곳에서 안 쉰 / 안 쉬는 곳에서 쉰 녹음 | 쉼 앞 음절 |
-| `word_breaks` | 단어마다 끊어 말한 녹음 | |
-| `slow` / `long_pauses` | 천천히 말한 녹음 / 쉼만 길게 넣은 녹음 | |
-| `different` | 다른 문장을 말한 녹음 | |
+- **공통 옵션:** 모든 분석 명령은 `--set 이름=값`과 `--config 파일.json`으로 파라미터를 바꿀 수 있다. 0단계에서 실제 녹음으로 기준값을 조정할 때 쓴다.
+- **종료 코드:** 0 성공, 1 시험 실패, 2 입력 오류, 3 비교하지 않음.
+- **설치하지 않고 쓸 때:** `prototype` 폴더에서 `pip install -r requirements.txt` 후 `python -m trainer_proto <명령>`으로 실행한다.
+- **필요한 것:** 그림의 한글을 보려면 한글 글꼴(나눔고딕 등)이 필요하다. m4a는 `ffmpeg -i 입력.m4a 출력.wav`로 바꿔서 쓴다.
+- **실제 녹음 평가:** manifest 형식, 시나리오별 녹음 방법, 결과 읽는 법은 [런북 4.3](../docs/runbook.md#43-실제-녹음으로-0단계-검증하기)에 있다.
 
 ## 구성
 
@@ -79,7 +50,8 @@ python -m pytest            # 자동 시험 (합성 음성, 약 15초)
 | `config.py` | 12장 파라미터 (모든 기준값이 여기 있다) |
 | `evaluation.py` | 13.1 시험 행렬 판정 (합성 시험과 실제 녹음 평가가 같이 쓴다) |
 | `synth.py` | 시험용 합성 음성 (개발 전용) |
-| `plot.py`, `report.py`, `__main__.py` | 결과 그림(10장 확인용), JSON, 명령줄 도구 |
+| `cli.py`, `overrides.py` | 명령줄 도구 `trainer-proto`, 파라미터 바꾸기 (개발 전용) |
+| `plot.py`, `report.py` | 결과 그림(10장 확인용), JSON |
 
 ## 합성 음성 시험 결과
 
